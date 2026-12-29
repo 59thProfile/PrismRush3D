@@ -1,0 +1,31 @@
+name: Build PrismRush3D
+on:
+  push:
+    paths:
+      - 'Game.swift'
+      - 'Info.plist'
+      - 'PrismRush3D.xcodeproj/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Swift and SceneKit for the iOS simulator
+        run: |
+          xcodebuild -project PrismRush3D.xcodeproj -target PrismRush3D -configuration Release -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO SYMROOT="$RUNNER_TEMP/products" build
+          cd "$RUNNER_TEMP/products/Release-iphonesimulator"
+          test -x PrismRush3D.app/PrismRush3D
+          file PrismRush3D.app/PrismRush3D
+          ditto -c -k --keepParent PrismRush3D.app "$RUNNER_TEMP/PrismRush3D-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrismRush3D-simulator
+          path: ${{ runner.temp }}/PrismRush3D-simulator.zip
+          if-no-files-found: error
